@@ -1,0 +1,34 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Sign in to Tap2Open",
+        "description": "Use the same username and password you use in the Tap2Open app.",
+        "data": {
+          "username": "Username",
+          "password": "Password"
+        },
+        "data_description": {
+          "username": "The username you use to sign in to the Tap2Open app.",
+          "password": "The password you use to sign in to the Tap2Open app."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Reauthenticate Tap2Open",
+        "description": "Tap2Open rejected the saved password for {username}. Enter the current password.",
+        "data": {
+          "password": "Password"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Failed to connect to Tap2Open. Try again later.",
+      "invalid_auth": "Invalid username or password.",
+      "unknown": "Unexpected error. Check the Home Assistant logs."
+    },
+    "abort": {
+      "already_configured": "This Tap2Open account is already configured.",
+      "reauth_successful": "Reauthentication was successful."
+    }
+  }
+}

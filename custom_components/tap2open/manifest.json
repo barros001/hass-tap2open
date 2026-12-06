@@ -2,7 +2,7 @@
   "domain": "tap2open",
   "name": "Tap2Open",
   "codeowners": ["@barros001"],
-  "config_flow": false,
+  "config_flow": true,
   "documentation": "https://github.com/barros001/hass-tap2open",
   "integration_type": "hub",
   "iot_class": "cloud_polling",
