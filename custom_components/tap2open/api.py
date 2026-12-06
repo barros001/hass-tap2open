@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from dataclasses import dataclass
 from datetime import datetime
 from http import HTTPStatus
@@ -75,12 +76,19 @@ class Tap2OpenClient:
         self._username = username
         self._password = password
         self._auth: _Auth | None = None
+        # Polls and gate opens share one session; the lock makes concurrent
+        # requests wait for a login in progress instead of starting their own.
+        self._login_lock = asyncio.Lock()
 
     async def async_login(self) -> None:
         """Log in unless the current session is still fresh."""
-        if self._auth and self._auth.expires_at > dt_util.utcnow():
-            return
+        async with self._login_lock:
+            if self._auth and self._auth.expires_at > dt_util.utcnow():
+                return
+            self._auth = await self._async_create_session()
 
+    async def _async_create_session(self) -> _Auth:
+        """Log in and return the new session."""
         payload = {
             "username": self._username,
             "password": self._password,
@@ -107,7 +115,7 @@ class Tap2OpenClient:
         if cookie is None:
             raise Tap2OpenConnectionError("Login response did not set JSESSIONID")
 
-        self._auth = _Auth(
+        return _Auth(
             login_token=token,
             cookie=cookie.value,
             expires_at=dt_util.utcnow() + TOKEN_TTL,
@@ -143,22 +151,31 @@ class Tap2OpenClient:
         """Run a request, renewing the session once if the API rejects it."""
         for _ in range(2):
             await self.async_login()
+            auth = self._auth
+            assert auth is not None
             try:
                 return await self._async_request(
-                    method, url, data=data, parse_json=parse_json
+                    auth, method, url, data=data, parse_json=parse_json
                 )
             except _SessionRejectedError:
-                self.logout()
+                # Another request may already have replaced the session.
+                if self._auth is auth:
+                    self.logout()
         # The credentials were just accepted, so this is not a password problem.
         raise Tap2OpenConnectionError("Tap2Open rejected a freshly created session")
 
     async def _async_request(
-        self, method: str, url: str, *, data: str | None, parse_json: bool
+        self,
+        auth: _Auth,
+        method: str,
+        url: str,
+        *,
+        data: str | None,
+        parse_json: bool,
     ) -> Any:
-        assert self._auth is not None
         headers = {
-            "X-T2O-Login-Token": self._auth.login_token,
-            "Cookie": f"JSESSIONID={self._auth.cookie}",
+            "X-T2O-Login-Token": auth.login_token,
+            "Cookie": f"JSESSIONID={auth.cookie}",
         }
         if data is not None:
             # Matches what the Tap2Open web client sends.

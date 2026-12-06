@@ -1,5 +1,6 @@
 """Tests for the Tap2Open API client."""
 
+import asyncio
 from datetime import timedelta
 from http import HTTPStatus
 import json
@@ -296,3 +297,72 @@ async def test_missing_is_connected_assumes_connected(
     assert await client.async_list_gates() == [
         Tap2OpenGate(gate_id=7, name="Front", is_connected=True)
     ]
+
+
+async def test_concurrent_requests_share_one_login(
+    client: Tap2OpenClient, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """A poll and an open that start together log in only once."""
+
+    async def login_side_effect(method, url, data):
+        await asyncio.sleep(0)
+        return AiohttpClientMockResponse(
+            method, url, json={"login_token": "tok"}, cookies={"JSESSIONID": "sess"}
+        )
+
+    aioclient_mock.post(LOGIN_URL, side_effect=login_side_effect)
+    aioclient_mock.get(GATES_URL, json=GATES_RESPONSE)
+    aioclient_mock.post(OPEN_URL)
+
+    await asyncio.gather(client.async_list_gates(), client.async_open_gate(7))
+
+    assert len(calls_to(aioclient_mock, LOGIN_URL)) == 1
+
+
+async def test_stale_rejection_keeps_newer_session(
+    client: Tap2OpenClient, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """A late rejection of an old session does not throw away a newer one."""
+    tokens = iter(["tok1", "tok2", "tok3"])
+
+    async def login_side_effect(method, url, data):
+        return AiohttpClientMockResponse(
+            method,
+            url,
+            json={"login_token": next(tokens)},
+            cookies={"JSESSIONID": "sess"},
+        )
+
+    release = [asyncio.Event(), asyncio.Event()]
+    both_sent = asyncio.Event()
+    gate_calls = 0
+
+    async def gates_side_effect(method, url, data):
+        nonlocal gate_calls
+        call = gate_calls
+        gate_calls += 1
+        if gate_calls == 2:
+            both_sent.set()
+        if call < 2:
+            await release[call].wait()
+            return AiohttpClientMockResponse(
+                method, url, status=HTTPStatus.UNAUTHORIZED
+            )
+        return AiohttpClientMockResponse(method, url, json=GATES_RESPONSE)
+
+    aioclient_mock.post(LOGIN_URL, side_effect=login_side_effect)
+    aioclient_mock.get(GATES_URL, side_effect=gates_side_effect)
+
+    await client.async_login()
+    first = asyncio.create_task(client.async_list_gates())
+    second = asyncio.create_task(client.async_list_gates())
+    await both_sent.wait()
+
+    release[0].set()
+    await first
+    release[1].set()
+    await second
+
+    assert len(calls_to(aioclient_mock, LOGIN_URL)) == 2
+    (_, _, _, headers) = calls_to(aioclient_mock, GATES_URL)[-1]
+    assert headers["X-T2O-Login-Token"] == "tok2"
