@@ -1,0 +1,41 @@
+name: Bug report
+description: Something in the Tap2Open integration is not working.
+labels: [bug]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: input
+    id: ha_version
+    attributes:
+      label: Home Assistant version
+      placeholder: "2026.12.0"
+    validations:
+      required: true
+  - type: input
+    id: integration_version
+    attributes:
+      label: Integration version
+      placeholder: "1.0.0"
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Debug logs
+      description: >-
+        Enable debug logging for the integration (Settings → Devices & services →
+        Tap2Open → Enable debug logging), reproduce the problem, then paste the
+        relevant lines. Remove anything you consider private.
+      render: text
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics
+      description: >-
+        Optional: download diagnostics from the integration's menu and attach the
+        file. Your username and password are removed automatically.
