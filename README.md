@@ -22,6 +22,8 @@ assistants, and Apple Home (through Home Assistant's HomeKit Bridge).
 - Gates added to your account later appear automatically.
 - A gate shows as unavailable when Tap2Open reports it offline or it is removed from
   your account.
+- A gate that is removed from your account can be deleted from its device page
+  (⋮ → **Delete**). If it is added back later, it reappears on its own.
 - If your password changes, Home Assistant asks you to re-enter it.
 - Diagnostics download with your credentials removed.
 
