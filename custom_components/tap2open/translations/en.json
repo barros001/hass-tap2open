@@ -30,5 +30,10 @@
       "already_configured": "This Tap2Open account is already configured.",
       "reauth_successful": "Reauthentication was successful."
     }
+  },
+  "exceptions": {
+    "open_failed": {
+      "message": "Could not open {gate}. Check the Home Assistant logs for details."
+    }
   }
 }

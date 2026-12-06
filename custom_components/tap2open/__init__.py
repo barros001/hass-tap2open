@@ -10,7 +10,7 @@ from homeassistant.helpers.aiohttp_client import async_create_clientsession
 from .api import Tap2OpenClient
 from .coordinator import Tap2OpenConfigEntry, Tap2OpenCoordinator
 
-PLATFORMS: list[Platform] = []
+PLATFORMS: list[Platform] = [Platform.COVER]
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: Tap2OpenConfigEntry) -> bool:
