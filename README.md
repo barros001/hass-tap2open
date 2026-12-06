@@ -1,5 +1,9 @@
 # Tap2Open for Home Assistant
 
+<p align="center">
+  <img src="https://about.tap2open.com/wp-content/uploads/2021/09/logo.svg" alt="Tap2Open logo" width="300">
+</p>
+
 [![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz/docs/faq/custom_repositories/)
 [![Validate](https://github.com/barros001/hass-tap2open/actions/workflows/validate.yml/badge.svg)](https://github.com/barros001/hass-tap2open/actions/workflows/validate.yml)
 [![Tests](https://github.com/barros001/hass-tap2open/actions/workflows/tests.yml/badge.svg)](https://github.com/barros001/hass-tap2open/actions/workflows/tests.yml)

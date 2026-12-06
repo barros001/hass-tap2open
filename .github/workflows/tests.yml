@@ -1,7 +1,10 @@
 name: Tests
 
 on:
+  # Branch pushes are covered by pull_request; running on both would
+  # check every pull request commit twice.
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
