@@ -60,7 +60,8 @@ Each gate gets a device named after the gate (for example, *Front Gate*) with on
 entity, such as `cover.front_gate`. The entity uses the `gate` device class and supports
 only **Open**.
 
-Home Assistant checks the gate list every 5 minutes.
+Home Assistant checks the gate list every 5 minutes, and every 30 seconds after a failed
+check until Tap2Open answers again.
 
 ### Example automation
 

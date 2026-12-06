@@ -133,7 +133,7 @@ async def test_open_failure(
     await setup_integration(hass, mock_config_entry)
     mock_client.async_open_gate.side_effect = Tap2OpenConnectionError("boom")
 
-    with pytest.raises(HomeAssistantError, match="Front Gate"):
+    with pytest.raises(HomeAssistantError, match=r"Front Gate.*boom"):
         await open_gate(hass)
 
     assert hass.states.get(FRONT).state == CoverState.CLOSED
@@ -178,6 +178,29 @@ async def test_unavailable_when_api_unreachable(
     await hass.async_block_till_done()
 
     assert hass.states.get(FRONT).state == STATE_UNAVAILABLE
+
+
+async def test_retry_soon_after_failed_poll(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_config_entry: MockConfigEntry,
+    mock_client: AsyncMock,
+) -> None:
+    """After a failed poll the gate list is retried in 30 s, not 5 minutes."""
+    await setup_integration(hass, mock_config_entry)
+
+    mock_client.async_list_gates.side_effect = Tap2OpenConnectionError
+    await mock_config_entry.runtime_data.async_refresh()
+    await hass.async_block_till_done()
+    assert hass.states.get(FRONT).state == STATE_UNAVAILABLE
+
+    mock_client.async_list_gates.side_effect = None
+    await advance(hass, freezer, 30)
+    assert hass.states.get(FRONT).state == CoverState.CLOSED
+
+    calls = mock_client.async_list_gates.await_count
+    await advance(hass, freezer, 30)
+    assert mock_client.async_list_gates.await_count == calls
 
 
 async def test_new_gate_added_on_refresh(

@@ -38,7 +38,7 @@ def mock_setup_entry() -> Generator[AsyncMock]:
 
 @pytest.mark.usefixtures("mock_setup_entry")
 async def test_user_flow_success(
-    hass: HomeAssistant, mock_flow_client: AsyncMock
+    hass: HomeAssistant, mock_flow_client: AsyncMock, caplog: pytest.LogCaptureFixture
 ) -> None:
     """Valid credentials create an entry for the account."""
     result = await hass.config_entries.flow.async_init(
@@ -60,6 +60,7 @@ async def test_user_flow_success(
     }
     assert result["result"].unique_id == "me@example.com"
     mock_flow_client.async_list_gates.assert_awaited_once()
+    assert "closes the Home Assistant aiohttp session" not in caplog.text
 
 
 @pytest.mark.usefixtures("mock_setup_entry")

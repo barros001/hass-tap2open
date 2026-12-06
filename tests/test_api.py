@@ -142,11 +142,11 @@ async def test_relogin_when_session_rejected(
 async def test_session_rejected_twice(
     client: Tap2OpenClient, aioclient_mock: AiohttpClientMocker
 ) -> None:
-    """A session rejected again right after logging in is an auth error."""
+    """A session rejected right after a successful login is not a password problem."""
     mock_login(aioclient_mock)
     aioclient_mock.get(GATES_URL, status=HTTPStatus.UNAUTHORIZED)
 
-    with pytest.raises(Tap2OpenAuthError):
+    with pytest.raises(Tap2OpenConnectionError):
         await client.async_list_gates()
 
     assert len(calls_to(aioclient_mock, LOGIN_URL)) == 2
@@ -281,3 +281,18 @@ async def test_logout_forces_login(
     await client.async_list_gates()
 
     assert len(calls_to(aioclient_mock, LOGIN_URL)) == 2
+
+
+async def test_missing_is_connected_assumes_connected(
+    client: Tap2OpenClient, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """A gate without connection info stays usable."""
+    mock_login(aioclient_mock)
+    aioclient_mock.get(
+        GATES_URL,
+        json={"gates": [{"gate_id": 7, "parameters": {"description": "Front"}}]},
+    )
+
+    assert await client.async_list_gates() == [
+        Tap2OpenGate(gate_id=7, name="Front", is_connected=True)
+    ]

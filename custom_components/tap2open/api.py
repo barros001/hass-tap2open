@@ -53,7 +53,7 @@ class Tap2OpenGate:
         return cls(
             gate_id=gate_id,
             name=description or f"Gate {gate_id}",
-            is_connected=bool(data.get("is_connected", False)),
+            is_connected=bool(data.get("is_connected", True)),
         )
 
 
@@ -149,7 +149,8 @@ class Tap2OpenClient:
                 )
             except _SessionRejectedError:
                 self.logout()
-        raise Tap2OpenAuthError("Tap2Open rejected the session")
+        # The credentials were just accepted, so this is not a password problem.
+        raise Tap2OpenConnectionError("Tap2Open rejected a freshly created session")
 
     async def _async_request(
         self, method: str, url: str, *, data: str | None, parse_json: bool

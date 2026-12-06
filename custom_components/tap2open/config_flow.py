@@ -110,5 +110,5 @@ class Tap2OpenConfigFlow(ConfigFlow, domain=DOMAIN):
             _LOGGER.exception("Unexpected error while validating Tap2Open login")
             return {"base": "unknown"}
         finally:
-            await session.close()
+            session.detach()
         return {}

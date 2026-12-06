@@ -101,7 +101,7 @@ class Tap2OpenGateCover(Tap2OpenEntity, CoverEntity):
             raise HomeAssistantError(
                 translation_domain=DOMAIN,
                 translation_key="open_failed",
-                translation_placeholders={"gate": self.gate_name},
+                translation_placeholders={"gate": self.gate_name, "error": str(err)},
             ) from err
 
         self._schedule(OPENING_TIME, self._async_opened)

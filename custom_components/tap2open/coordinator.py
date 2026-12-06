@@ -15,7 +15,7 @@ from .api import (
     Tap2OpenConnectionError,
     Tap2OpenGate,
 )
-from .const import DOMAIN, UPDATE_INTERVAL
+from .const import DOMAIN, RETRY_INTERVAL, UPDATE_INTERVAL
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -50,5 +50,7 @@ class Tap2OpenCoordinator(DataUpdateCoordinator[dict[int, Tap2OpenGate]]):
         except Tap2OpenAuthError as err:
             raise ConfigEntryAuthFailed(str(err)) from err
         except Tap2OpenConnectionError as err:
+            self.update_interval = RETRY_INTERVAL
             raise UpdateFailed(str(err)) from err
+        self.update_interval = UPDATE_INTERVAL
         return {gate.gate_id: gate for gate in gates}
