@@ -46,8 +46,17 @@ async def async_setup_entry(
         ]
         if not new_gates:
             return
-        known_gate_ids.update(gate.gate_id for gate in new_gates)
-        async_add_entities(Tap2OpenGateCover(coordinator, gate) for gate in new_gates)
+        entities = []
+        for gate in new_gates:
+            known_gate_ids.add(gate.gate_id)
+            entity = Tap2OpenGateCover(coordinator, gate)
+            # If the user deletes the gate's device, forget the gate so it is
+            # recreated should it come back to the account.
+            entity.async_on_remove(
+                lambda gate_id=gate.gate_id: known_gate_ids.discard(gate_id)
+            )
+            entities.append(entity)
+        async_add_entities(entities)
 
     _async_add_new_gates()
     entry.async_on_unload(coordinator.async_add_listener(_async_add_new_gates))
